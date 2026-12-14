@@ -2,13 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { LogOut, Trash2, ShieldCheck, UserX, Loader2, X } from 'lucide-react';
 import { askConfirm } from '../lib/ui';
 import * as cloud from '../lib/cloud';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitch, LegalLink, LegalLinks } from './Legal';
+
+// "{privacy}", "{terms}" 자리에 링크를 넣어 문장을 만든다
+function renderConsent(template: string, privacy: React.ReactNode, terms: React.ReactNode) {
+  return template.split(/(\{privacy\}|\{terms\})/).map((part, i) =>
+    part === '{privacy}' ? <React.Fragment key={i}>{privacy}</React.Fragment> : part === '{terms}' ? <React.Fragment key={i}>{terms}</React.Fragment> : part
+  );
+}
 
 export const LoginScreen: React.FC = () => {
+  const { t } = useLanguage();
   const [shared, setShared] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const login = async () => {
+    if (!agreed) return;
     setBusy(true);
     setError(null);
     if (import.meta.env.VITE_TARGET !== 'web') return;
@@ -19,17 +31,38 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FCFAF6] dark:bg-[#121110] px-5 font-serif-kr">
+    <div className="min-h-screen flex flex-col bg-[#FCFAF6] dark:bg-[#121110] px-5 font-serif-kr">
+      <div className="flex justify-end pt-4">
+        <LanguageSwitch />
+      </div>
+      <div className="flex-1 flex items-center justify-center py-8">
       <div className="w-full max-w-sm text-center">
         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl border-[3px] border-[#C23B22] text-[#C23B22] flex items-center justify-center text-3xl font-black rotate-[-4deg]">
           印
         </div>
-        <h1 className="text-2xl font-bold font-batang text-[#2C2723] dark:text-[#E6E1DA]">습관 도장</h1>
-        <p className="text-xs text-[#7A7265] dark:text-[#A89F91] mt-1 mb-8">매일의 기록과 달성을 한 장의 표로</p>
+        <h1 className="text-2xl font-bold font-batang text-[#2C2723] dark:text-[#E6E1DA]">{t.appTitle}</h1>
+        <p className="text-xs text-[#7A7265] dark:text-[#A89F91] mt-1 mb-8">{t.loginTagline}</p>
+
+        <label className="flex items-start gap-2.5 mb-4 text-left text-xs leading-relaxed text-[#2C2723] dark:text-[#E6E1DA] cursor-pointer rounded-xl border border-[#E2DBD0] dark:border-[#38332C] px-3.5 py-3">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            aria-describedby={agreed ? undefined : 'consent-hint'}
+            className="mt-0.5 w-4 h-4 shrink-0 accent-[#C23B22]"
+          />
+          <span>
+            {renderConsent(
+              t.loginConsent,
+              <LegalLink page="privacy" className="font-bold underline underline-offset-2">{t.privacyLink}</LegalLink>,
+              <LegalLink page="terms" className="font-bold underline underline-offset-2">{t.termsLink}</LegalLink>
+            )}
+          </span>
+        </label>
 
         <button
           onClick={login}
-          disabled={busy}
+          disabled={busy || !agreed}
           className="w-full py-3.5 rounded-2xl bg-white dark:bg-[#201D1A] border border-[#E2DBD0] dark:border-[#38332C] text-sm font-bold text-[#2C2723] dark:text-[#E6E1DA] flex items-center justify-center gap-2.5 shadow-sm hover:bg-[#F3EFE6] dark:hover:bg-[#25221F] disabled:opacity-60"
         >
           {busy ? (
@@ -42,12 +75,17 @@ export const LoginScreen: React.FC = () => {
               <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
             </svg>
           )}
-          Google 계정으로 시작하기
+          {t.loginButton}
         </button>
+        {!agreed && (
+          <p id="consent-hint" className="mt-2 text-[11px] text-[#8A8174]">
+            {t.loginConsentRequired}
+          </p>
+        )}
 
         <label className="flex items-center justify-center gap-2 mt-4 text-xs text-[#5C5549] dark:text-[#C5BEB3] cursor-pointer">
           <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="w-4 h-4 accent-[#C23B22]" />
-          공용 컴퓨터예요 (창을 닫으면 자동 로그아웃)
+          {t.loginSharedComputer}
         </label>
 
         {error && <p className="mt-4 text-xs text-[#C23B22]" role="alert">{error}</p>}
@@ -57,17 +95,19 @@ export const LoginScreen: React.FC = () => {
 
         <div className="mt-10 text-left rounded-2xl border border-[#E8E2D5] dark:border-[#2C2824] p-4 text-[11px] leading-relaxed text-[#7A7265] dark:text-[#A89F91]">
           <div className="flex items-center gap-1.5 font-bold text-[#2C2723] dark:text-[#E6E1DA] mb-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" /> 다른 사용자는 내 기록을 볼 수 없어요
+            <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" /> {t.loginInfoTitle}
           </div>
           <ul className="list-disc pl-4 space-y-0.5">
-            <li>구글 계정의 이름·이메일은 로그인 확인에만 써요.</li>
-            <li>기록은 내 계정 전용 공간에 저장되고, 다른 사용자는 볼 수 없어요.</li>
-            <li>기록은 미국에 있는 구글(Firebase) 서버에 저장돼요.</li>
-            <li>이 앱을 운영하는 사람(yungyulee)은 관리 화면에서 저장된 기록에 접근할 수 있어요. 문의: yglee0321@gmail.com</li>
-            <li>기기에는 기록을 남기지 않아요. 계정 메뉴에서 언제든 탈퇴하고 모든 기록을 지울 수 있어요.</li>
+            {t.loginInfoItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </div>
       </div>
+      </div>
+      <footer className="py-6">
+        <LegalLinks />
+      </footer>
     </div>
   );
 };

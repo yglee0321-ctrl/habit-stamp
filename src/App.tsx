@@ -20,6 +20,8 @@ import {
 import * as cloud from './lib/cloud';
 import { askConfirm } from './lib/ui';
 import { LoginScreen } from './components/AccountUI';
+import { LegalPage, LegalLinks, useLegalRoute } from './components/Legal';
+import { useLanguage } from './context/LanguageContext';
 import { format } from 'date-fns';
 
 type Tab = 'insights' | 'report' | 'sheet' | 'categories';
@@ -43,6 +45,8 @@ function useCloud() {
 
 function HabitTrackerApp() {
   const store = useCloud();
+  const legalPage = useLegalRoute();
+  const { t } = useLanguage();
   const habits = useMemo(() => store.habits.filter((h) => !h.archived), [store.habits, cloud.getStoreVersion()]);
   const logs = useMemo(() => cloud.getAllLogs(), [cloud.getStoreVersion()]);
   const categories = store.categories && store.categories.length > 0 ? store.categories : DEFAULT_CATEGORIES;
@@ -110,6 +114,9 @@ function HabitTrackerApp() {
 
   const syncLabel =
     store.status === 'ready' ? '☁ 저장됨' : store.status === 'loading' ? '불러오는 중…' : store.status === 'nodb' ? '저장 안 됨' : '연결 끊김';
+
+  // 개인정보처리방침·이용약관은 로그인하지 않아도 볼 수 있어야 함
+  if (legalPage) return <LegalPage page={legalPage} />;
 
   if (store.auth === 'signedOut') return <LoginScreen />;
 
@@ -258,7 +265,8 @@ function HabitTrackerApp() {
       </main>
 
       <footer className="border-t border-[#E8E2D5] dark:border-[#2C2824] py-6 mt-8 text-center text-xs text-[#8A8174] font-serif-kr">
-        <p>습관 도장 (印) • 다른 사용자는 내 기록을 볼 수 없어요 • 문의 yglee0321@gmail.com</p>
+        <p>{t.footerNote}</p>
+        <LegalLinks className="mt-2" />
       </footer>
 
       <HabitModal
